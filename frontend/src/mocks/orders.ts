@@ -1,0 +1,75 @@
+import type { MockOrder } from "@/types/order";
+
+export const MOCK_ORDERS: MockOrder[] = [
+  {
+    orderId: "SPT12874",
+    shopId: "shop_1001",
+    shopSlug: "rahul-xerox",
+    shopName: "Rahul Xerox & Printing",
+    shopLocation: "Main Market, Ranchi, Jharkhand",
+    documentName: "Notes.pdf",
+    pageCount: 10,
+    printOptions: {
+      colorMode: "BW",
+      paperSize: "A4",
+      copies: 2,
+      duplex: false,
+    },
+    estimatedTotal: 40,
+    paymentMethod: "ONLINE",
+    status: "PRINTING",
+    createdAtLabel: "Today, 10:24 AM",
+    paymentVerifiedAtLabel: "Today, 10:25 AM",
+    collectionInstruction:
+      "Show Order ID SPT12874 at Rahul Xerox & Printing (Counter #1 — Main Desk) once printing completes.",
+    isDemo: true,
+  },
+  {
+    orderId: "SPT12875",
+    shopId: "shop_1001",
+    shopSlug: "rahul-xerox",
+    shopName: "Rahul Xerox & Printing",
+    shopLocation: "Main Market, Ranchi, Jharkhand",
+    documentName: "Assignment_Final.pdf",
+    pageCount: 6,
+    printOptions: {
+      colorMode: "COLOR",
+      paperSize: "A4",
+      copies: 1,
+      duplex: false,
+    },
+    estimatedTotal: 60,
+    paymentMethod: "COUNTER",
+    status: "READY_FOR_COLLECTION",
+    createdAtLabel: "Today, 09:45 AM",
+    paymentVerifiedAtLabel: null,
+    collectionInstruction:
+      "Your prints are ready! Pay ₹60.00 at the counter and collect from Counter #1 — Main Desk.",
+    isDemo: true,
+  },
+  {
+    orderId: "SPT99999",
+    shopId: "shop_1001",
+    shopSlug: "rahul-xerox",
+    shopName: "Rahul Xerox & Printing",
+    shopLocation: "Main Market, Ranchi, Jharkhand",
+    documentName: "Thesis_Draft.pdf",
+    pageCount: 24,
+    printOptions: {
+      colorMode: "BW",
+      paperSize: "A4",
+      copies: 1,
+      duplex: true,
+    },
+    estimatedTotal: 48,
+    paymentMethod: "ONLINE",
+    status: "FAILED_ASSISTANCE_REQUIRED",
+    createdAtLabel: "Today, 10:12 AM",
+    paymentVerifiedAtLabel: "Today, 10:13 AM",
+    collectionInstruction:
+      "Please visit Rahul Xerox & Printing counter with Order ID SPT99999 for immediate staff assistance or refund check.",
+    assistanceMessage:
+      "Simulated paper jam / printer offline interruption at page 8. Please speak to the shopkeeper at the counter with your Order ID.",
+    isDemo: true,
+  },
+];

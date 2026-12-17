@@ -1,0 +1,31 @@
+{
+  "name": "smartprint-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SmartPrint — Separated Frontend, Backend, Database, and Print Agent monorepo",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "database",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "npm --workspace=@smartprint/frontend run dev",
+    "dev:backend": "npm --workspace=@smartprint/backend run start:dev",
+    "build": "npm run build --workspaces --if-present",
+    "build:frontend": "npm --workspace=@smartprint/frontend run build",
+    "build:backend": "npm --workspace=@smartprint/backend run build",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm --workspace=@smartprint/backend run test",
+    "test:unit": "npm --workspace=@smartprint/backend run test:unit",
+    "test:integration": "npm --workspace=@smartprint/backend run test:integration",
+    "test:agent": "node scripts/test-agent.mjs",
+    "db:generate": "npm --workspace=@smartprint/database run generate",
+    "db:validate": "npm --workspace=@smartprint/database run validate",
+    "db:migrate:dev": "npm --workspace=@smartprint/database run migrate:dev",
+    "db:migrate:deploy": "npm --workspace=@smartprint/database run migrate:deploy",
+    "db:seed": "npm --workspace=@smartprint/database run seed"
+  }
+}

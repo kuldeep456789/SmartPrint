@@ -1,0 +1,447 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ShopStatus {
+  ACTIVE
+  INACTIVE
+  BUSY
+}
+
+enum PaperSize {
+  A4
+  A3
+}
+
+enum ColorMode {
+  BW
+  COLOR
+}
+
+enum PrinterStatus {
+  ONLINE
+  OFFLINE
+  BUSY
+}
+
+enum PrinterSetupStatus {
+  PENDING_SETUP
+  CONFIGURED
+}
+
+enum ShopkeeperAccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UploadStatus {
+  PENDING
+  UPLOADED
+  VALIDATING
+  VALIDATED
+  REJECTED
+  EXPIRED
+  DELETED
+}
+
+enum QuoteStatus {
+  VALID
+  EXPIRED
+  CONSUMED
+}
+
+enum PaymentMethod {
+  ONLINE
+  COUNTER
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAYMENT_PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum AgentStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum PrintJobStatus {
+  QUEUED
+  LEASED
+  DOWNLOADING
+  SENT_TO_PRINTER
+  COMPLETED
+  RETRY_WAIT
+  FAILED
+  CANCELLED
+}
+
+model ShopkeeperUser {
+  id            String                  @id @default(cuid())
+  email         String                  @unique
+  passwordHash  String                  @map("password_hash")
+  fullName      String                  @map("full_name")
+  accountStatus ShopkeeperAccountStatus @default(ACTIVE) @map("account_status")
+  createdAt     DateTime                @default(now()) @map("created_at")
+  updatedAt     DateTime                @updatedAt @map("updated_at")
+
+  sessions ShopkeeperSession[]
+  shop     Shop?
+
+  @@map("shopkeeper_users")
+}
+
+model ShopkeeperSession {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user ShopkeeperUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("shopkeeper_sessions")
+}
+
+model Shop {
+  id                   String     @id @default(cuid())
+  ownerUserId          String?    @unique @map("owner_user_id")
+  slug                 String     @unique
+  name                 String
+  addressLine          String     @map("address_line")
+  city                 String
+  state                String
+  contactPhone         String?    @map("contact_phone")
+  status               ShopStatus @default(ACTIVE)
+  maxCopies            Int        @default(100) @map("max_copies")
+  rating               Float      @default(4.8)
+  completedOrdersLabel String     @default("0+ orders") @map("completed_orders_label")
+  bannerImageUrl       String     @default("/images/rahul-xerox-banner.jpg") @map("banner_image_url")
+  counterCodeHint      String     @default("Main Counter") @map("counter_code_hint")
+  createdAt            DateTime   @default(now()) @map("created_at")
+  updatedAt            DateTime   @updatedAt @map("updated_at")
+
+  ownerUser        ShopkeeperUser?   @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  pricing          ShopPricing[]
+  printers         Printer[]
+  customerSessions CustomerSession[]
+  documentUploads  DocumentUpload[]
+  printQuotes      PrintQuote[]
+  printOrders      PrintOrder[]
+  auditLogs        AuditLog[]
+  printAgents      PrintAgent[]
+  printJobs        PrintJob[]
+  agentEnrollments PrintAgentEnrollment[]
+
+  @@index([status])
+  @@map("shops")
+}
+
+model ShopPricing {
+  id                String    @id @default(cuid())
+  shopId            String    @map("shop_id")
+  paperSize         PaperSize @map("paper_size")
+  colorMode         ColorMode @map("color_mode")
+  pricePerPagePaise Int       @map("price_per_page_paise")
+  active            Boolean   @default(true)
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, paperSize, colorMode, version])
+  @@index([shopId, active])
+  @@map("shop_pricing")
+}
+
+model Printer {
+  id                 String             @id @default(cuid())
+  shopId             String             @unique @map("shop_id")
+  name               String
+  modelName          String?            @map("model_name")
+  capabilitiesJson   Json               @map("capabilities_json")
+  status             PrinterStatus      @default(ONLINE)
+  setupStatus        PrinterSetupStatus @default(PENDING_SETUP) @map("setup_status")
+  lastReportedStatus PrinterStatus?     @map("last_reported_status")
+  lastSeenAt         DateTime?          @map("last_seen_at")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  printAgents      PrintAgent[]
+  printJobs        PrintJob[]
+  agentEnrollments PrintAgentEnrollment[]
+
+  @@index([shopId, status])
+  @@map("printers")
+}
+
+model CustomerSession {
+  id        String   @id @default(cuid())
+  shopId    String   @map("shop_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  shop            Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  documentUploads DocumentUpload[]
+
+  @@index([shopId])
+  @@index([expiresAt])
+  @@map("customer_sessions")
+}
+
+model DocumentUpload {
+  id                String       @id @default(cuid())
+  shopId            String       @map("shop_id")
+  sessionId         String       @map("session_id")
+  storageKey        String       @unique @map("storage_key")
+  originalFilename  String       @map("original_filename")
+  mimeType          String       @map("mime_type")
+  originalSizeBytes Int          @map("original_size_bytes")
+  pageCount         Int?         @map("page_count")
+  status            UploadStatus @default(PENDING)
+  rejectionReason   String?      @map("rejection_reason")
+  expiresAt         DateTime     @map("expires_at")
+  deletedAt         DateTime?    @map("deleted_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  shop        Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  session     CustomerSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  printQuotes PrintQuote[]
+  printOrders PrintOrder[]
+
+  @@index([status, expiresAt])
+  @@index([sessionId])
+  @@index([shopId])
+  @@map("document_uploads")
+}
+
+model PrintQuote {
+  id             String      @id @default(cuid())
+  uploadId       String      @map("upload_id")
+  shopId         String      @map("shop_id")
+  optionsJson    Json        @map("options_json")
+  pricingVersion Int         @default(1) @map("pricing_version")
+  unitPricePaise Int         @map("unit_price_paise")
+  pageCount      Int         @map("page_count")
+  copies         Int
+  amountPaise    Int         @map("amount_paise")
+  currency       String      @default("INR")
+  status         QuoteStatus @default(VALID)
+  expiresAt      DateTime    @map("expires_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  upload     DocumentUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  shop       Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  printOrder PrintOrder?
+
+  @@index([uploadId])
+  @@index([expiresAt])
+  @@index([shopId])
+  @@map("print_quotes")
+}
+
+model PrintOrder {
+  id              String        @id @default(cuid())
+  orderCode       String        @unique @map("order_code")
+  shopId          String        @map("shop_id")
+  uploadId        String        @map("upload_id")
+  quoteId         String        @unique @map("quote_id")
+  paymentMethod   PaymentMethod @map("payment_method")
+  status          OrderStatus   @default(AWAITING_PAYMENT)
+  amountPaise     Int           @map("amount_paise")
+  currency        String        @default("INR")
+  accessTokenHash String        @unique @map("access_token_hash")
+  idempotencyKey  String?       @unique @map("idempotency_key")
+  acknowledgedAt  DateTime?     @map("acknowledged_at")
+  cancelledAt     DateTime?     @map("cancelled_at")
+  cancelReason    String?       @map("cancel_reason")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  shop         Shop               @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  upload       DocumentUpload     @relation(fields: [uploadId], references: [id], onDelete: Restrict)
+  quote        PrintQuote         @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+  statusEvents OrderStatusEvent[]
+  printJob     PrintJob?
+
+  @@index([shopId, createdAt])
+  @@index([status])
+  @@map("print_orders")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String        @map("order_id")
+  provider          String
+  providerReference String?       @unique @map("provider_reference")
+  amountPaise       Int           @map("amount_paise")
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  idempotencyKey    String?       @unique @map("idempotency_key")
+  verifiedAt        DateTime?     @map("verified_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  order PrintOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([providerReference])
+  @@map("payments")
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String      @map("order_id")
+  status    OrderStatus
+  note      String?
+  actorType String?     @map("actor_type")
+  actorId   String?     @map("actor_id")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  order PrintOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_events")
+}
+
+model WebhookEventLog {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String   @map("event_id")
+  orderId     String   @map("order_id")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@unique([provider, eventId])
+  @@index([orderId])
+  @@map("webhook_event_logs")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  shopId       String   @map("shop_id")
+  actorType    String   @map("actor_type")
+  actorId      String   @map("actor_id")
+  action       String
+  metadataJson Json?    @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@map("audit_logs")
+}
+
+model PrintAgentEnrollment {
+  id              String    @id @default(cuid())
+  shopId          String    @map("shop_id")
+  printerId       String    @map("printer_id")
+  codeHash        String    @unique @map("code_hash")
+  createdByUserId String    @map("created_by_user_id")
+  expiresAt       DateTime  @map("expires_at")
+  redeemedAt      DateTime? @map("redeemed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  printer Printer @relation(fields: [printerId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, expiresAt])
+  @@map("print_agent_enrollments")
+}
+
+model PrintAgent {
+  id                   String      @id @default(cuid())
+  shopId               String      @map("shop_id")
+  printerId            String      @map("printer_id")
+  credentialHash       String      @unique @map("credential_hash")
+  status               AgentStatus @default(ACTIVE)
+  agentVersion         String      @map("agent_version")
+  osInfo               String?     @map("os_info")
+  selectedPrinterQueue String?     @map("selected_printer_queue")
+  lastErrorCode        String?     @map("last_error_code")
+  lastSeenAt           DateTime?   @map("last_seen_at")
+  revokedAt            DateTime?   @map("revoked_at")
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  shop         Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  printer      Printer         @relation(fields: [printerId], references: [id], onDelete: Cascade)
+  leasedJobs   PrintJob[]
+  printEvents  PrintJobEvent[]
+
+  @@index([shopId, status])
+  @@map("print_agents")
+}
+
+model PrintJob {
+  id                String         @id @default(cuid())
+  orderId           String         @unique @map("order_id")
+  shopId            String         @map("shop_id")
+  printerId         String         @map("printer_id")
+  status            PrintJobStatus @default(QUEUED)
+  attemptCount      Int            @default(0) @map("attempt_count")
+  maxAttempts       Int            @default(3) @map("max_attempts")
+  availableAt       DateTime       @default(now()) @map("available_at")
+  leaseOwnerAgentId String?        @map("lease_owner_agent_id")
+  leaseAttemptId    String?        @map("lease_attempt_id")
+  leaseExpiresAt    DateTime?      @map("lease_expires_at")
+  spoolerSubmitted  Boolean        @default(false) @map("spooler_submitted")
+  lastErrorCode     String?        @map("last_error_code")
+  lastErrorMessage  String?        @map("last_error_message")
+  completedAt       DateTime?      @map("completed_at")
+  cancelledAt       DateTime?      @map("cancelled_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  order           PrintOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  shop            Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  printer         Printer         @relation(fields: [printerId], references: [id], onDelete: Restrict)
+  leaseOwnerAgent PrintAgent?     @relation(fields: [leaseOwnerAgentId], references: [id], onDelete: SetNull)
+  events          PrintJobEvent[]
+
+  @@index([shopId, printerId, status, availableAt])
+  @@index([status, leaseExpiresAt])
+  @@map("print_jobs")
+}
+
+model PrintJobEvent {
+  id         String         @id @default(cuid())
+  printJobId String         @map("print_job_id")
+  status     PrintJobStatus
+  attemptId  String?        @map("attempt_id")
+  actorType  String         @map("actor_type")
+  actorId    String?        @map("actor_id")
+  errorCode  String?        @map("error_code")
+  note       String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  printJob PrintJob    @relation(fields: [printJobId], references: [id], onDelete: Cascade)
+  agent    PrintAgent? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([printJobId, createdAt])
+  @@map("print_job_events")
+}

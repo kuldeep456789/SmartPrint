@@ -1,0 +1,9 @@
+{
+  "name": "@smartprint/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript and development configuration presets for SmartPrint monorepo",
+  "files": [
+    "tsconfig.base.json"
+  ]
+}

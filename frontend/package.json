@@ -1,0 +1,35 @@
+{
+  "name": "@smartprint/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SmartPrint V1 — Next.js customer frontend and shopkeeper dashboard",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "copy-pdf-worker": "node -e \"const fs=require('fs'),p=require.resolve('pdfjs-dist/build/pdf.worker.min.mjs');fs.mkdirSync('public',{recursive:true});fs.copyFileSync(p,'public/pdf.worker.min.mjs');\"",
+    "postinstall": "npm run copy-pdf-worker"
+  },
+  "dependencies": {
+    "@smartprint/contracts": "*",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "eslint": "^9.28.0",
+    "eslint-config-next": "^15.3.3",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3"
+  }
+}
