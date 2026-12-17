@@ -53,3 +53,9 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+.docs/
+.infrastructre/
+.test/
+.scripts/
+
